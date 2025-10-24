@@ -1,89 +1,4 @@
-#    pygame - Python Game Library
-#    Copyright (C) 2000-2003, 2007  Pete Shinners
-#              (C) 2004 Joe Wreschnig
-#    This library is free software; you can redistribute it and/or
-#    modify it under the terms of the GNU Library General Public
-#    License as published by the Free Software Foundation; either
-#    version 2 of the License, or (at your option) any later version.
-#
-#    This library is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-#    Library General Public License for more details.
-#
-#    You should have received a copy of the GNU Library General Public
-#    License along with this library; if not, write to the Free
-#    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-#
-#    Pete Shinners
-#    pete@shinners.org
 
-"""pygame module with basic game object classes
-
-This module contains several simple classes to be used within games. There
-are the main Sprite class and several Group classes that contain Sprites.
-The use of these classes is entirely optional when using Pygame. The classes
-are fairly lightweight and only provide a starting place for the code
-that is common to most games.
-
-The Sprite class is intended to be used as a base class for the different
-types of objects in the game. There is also a base Group class that simply
-stores sprites. A game could create new types of Group classes that operate
-on specially customized Sprite instances they contain.
-
-The basic Sprite class can draw the Sprites it contains to a Surface. The
-Group.draw() method requires that each Sprite have a Surface.image attribute
-and a Surface.rect. The Group.clear() method requires these same attributes
-and can be used to erase all the Sprites with background. There are also
-more advanced Groups: pygame.sprite.RenderUpdates() and
-pygame.sprite.OrderedUpdates().
-
-Lastly, this module contains several collision functions. These help find
-sprites inside multiple groups that have intersecting bounding rectangles.
-To find the collisions, the Sprites are required to have a Surface.rect
-attribute assigned.
-
-The groups are designed for high efficiency in removing and adding Sprites
-to them. They also allow cheap testing to see if a Sprite already exists in
-a Group. A given Sprite can exist in any number of groups. A game could use
-some groups to control object rendering, and a completely separate set of
-groups to control interaction or player movement. Instead of adding type
-attributes or bools to a derived Sprite class, consider keeping the
-Sprites inside organized Groups. This will allow for easier lookup later
-in the game.
-
-Sprites and Groups manage their relationships with the add() and remove()
-methods. These methods can accept a single or multiple group arguments for
-membership.  The default initializers for these classes also take a
-single group or list of groups as arguments for initial membership. It is safe
-to repeatedly add and remove the same Sprite from a Group.
-
-While it is possible to design sprite and group classes that don't derive
-from the Sprite and AbstractGroup classes below, it is strongly recommended
-that you extend those when you create a new Sprite or Group class.
-
-Sprites are not thread safe, so lock them yourself if using threads.
-
-"""
-
-# TODO:  a group that holds only the 'n' most recent elements.
-#        sort of like the GroupSingle class, but holding more
-#        than one sprite
-#
-# drawing groups that can 'automatically' store the area
-# underneath so they can "clear" without needing a background
-# function. obviously a little slower than normal, but nice
-# to use in many situations. (also remember it must "clear"
-# in the reverse order that it draws :])
-#
-# the drawing groups should also be able to take a background
-# function, instead of just a background surface. the function
-# would take a surface and a rectangle on that surface to erase.
-#
-# perhaps more types of collision functions? the current two
-# should handle just about every need, but perhaps more optimized
-# specific ones that aren't quite so general but fit into common
-# specialized cases.
 from typing import Generic, TypeVar
 
 from weakref import WeakSet
@@ -97,34 +12,15 @@ from pygame.mask import from_surface
 
 
 class Sprite:
-    """simple base class for visible game objects
-
-    pygame.sprite.Sprite(*groups): return Sprite
-
-    The base class for visible game objects. Derived classes will want to
-    override the Sprite.update() method and assign Sprite.image and Sprite.rect
-    attributes.  The initializer can accept any number of Group instances that
-    the Sprite will become a member of.
-
-    When subclassing the Sprite class, be sure to call the base initializer
-    before adding the Sprite to Groups.
-
-    """
+    
 
     def __init__(self, *groups):
-        self.__g = set()  # The groups the sprite is in
+        self.__g = set()  
         if groups:
             self.add(*groups)
 
     def add(self, *groups):
-        """add the sprite to groups
-
-        Sprite.add(*groups): return None
-
-        Any number of Group instances can be passed as arguments. The
-        Sprite will be added to the Groups it is not already a member of.
-
-        """
+        
         has = self.__g.__contains__
         for group in groups:
             if hasattr(group, "_spritegroup"):
@@ -135,14 +31,7 @@ class Sprite:
                 self.add(*group)
 
     def remove(self, *groups):
-        """remove the sprite from groups
-
-        Sprite.remove(*groups): return None
-
-        Any number of Group instances can be passed as arguments. The Sprite
-        will be removed from the Groups it is currently a member of.
-
-        """
+       
         has = self.__g.__contains__
         for group in groups:
             if hasattr(group, "_spritegroup"):
@@ -153,67 +42,28 @@ class Sprite:
                 self.remove(*group)
 
     def add_internal(self, group):
-        """
-        For adding this sprite to a group internally.
-
-        :param group: The group we are adding to.
-        """
+       
         self.__g.add(group)
 
     def remove_internal(self, group):
-        """
-        For removing this sprite from a group internally.
-
-        :param group: The group we are removing from.
-        """
+        
         self.__g.remove(group)
 
     def update(self, *args, **kwargs):
-        """method to control sprite behavior
-
-        Sprite.update(*args, **kwargs):
-
-        The default implementation of this method does nothing; it's just a
-        convenient "hook" that you can override. This method is called by
-        Group.update() with whatever arguments you give it.
-
-        There is no need to use this method if not using the convenience
-        method by the same name in the Group class.
-
-        """
+      
 
     def kill(self):
-        """remove the Sprite from all Groups
-
-        Sprite.kill(): return None
-
-        The Sprite is removed from all the Groups that contain it. This won't
-        change anything about the state of the Sprite. It is possible to
-        continue to use the Sprite after this method has been called, including
-        adding it to Groups.
-
-        """
+       
         for group in self.__g:
             group.remove_internal(self)
         self.__g.clear()
 
     def groups(self):
-        """list of Groups that contain this Sprite
-
-        Sprite.groups(): return group_list
-
-        Returns a list of all the Groups that contain this Sprite.
-
-        """
+     
         return list(self.__g)
 
     def alive(self):
-        """does the sprite belong to any groups
-
-        Sprite.alive(): return bool
-
-        Returns True when the Sprite belongs to one or more Groups.
-        """
+       
         return bool(self.__g)
 
     def __repr__(self):
@@ -221,18 +71,7 @@ class Sprite:
 
     @property
     def layer(self):
-        """
-        Dynamic, read only property for protected _layer attribute.
-        This will get the _layer variable if it exists.
-
-        If you try to get it before it is set it will raise an attribute error.
-
-        Layer property can only be set before the sprite is added to a group,
-        after that it is read only and a sprite's layer in a group should be
-        set via the group's change_layer() method.
-
-        :return: layer as an int, or raise AttributeError.
-        """
+       
         return self._layer
 
     @layer.setter
@@ -249,10 +88,7 @@ class Sprite:
 
 
 class WeakSprite(Sprite):
-    """A subclass of Sprite that references its Groups weakly. This
-    means that any group this belongs to that is not referenced anywhere
-    else is garbage collected automatically.
-    """
+   
 
     def __init__(self, *groups):
         super().__init__(*groups)
@@ -260,7 +96,7 @@ class WeakSprite(Sprite):
 
 
 class DirtySprite(Sprite):
-    """a more featureful subclass of Sprite with more attributes
+    """
 
     pygame.sprite.DirtySprite(*groups): return DirtySprite
 
@@ -294,31 +130,28 @@ class DirtySprite(Sprite):
     def __init__(self, *groups):
         self.dirty = 1
 
-        # referred to as special_flags in the documentation of Surface.blit
+        
         self.blendmode = 0
         self._visible = 1
 
-        # Default 0 unless initialized differently.
+        
         self._layer = getattr(self, "_layer", 0)
         self.source_rect = None
         Sprite.__init__(self, *groups)
 
     def _set_visible(self, val):
-        """set the visible value (0 or 1) and makes the sprite dirty"""
+        
         self._visible = val
         if self.dirty < 2:
             self.dirty = 1
 
     def _get_visible(self):
-        """return the visible value of that sprite"""
+        
         return self._visible
 
     @property
     def visible(self):
-        """
-        You can make this sprite disappear without removing it from the group
-        assign 0 for invisible and 1 for visible
-        """
+        
         return self._get_visible()
 
     @visible.setter
@@ -327,13 +160,7 @@ class DirtySprite(Sprite):
 
     @property
     def layer(self):
-        """
-        Layer property can only be set before the sprite is added to a group,
-        after that it is read only and a sprite's layer in a group should be
-        set via the group's change_layer() method.
-
-        Overwrites dynamic property from sprite class for speed.
-        """
+        
         return self._layer
 
     @layer.setter
@@ -355,24 +182,13 @@ class DirtySprite(Sprite):
 
 
 class WeakDirtySprite(WeakSprite, DirtySprite):
-    """A subclass of WeakSprite and DirtySprite that combines the benefits
-    of both classes.
-    """
+   
 
 
 class AbstractGroup(Generic[TypeVar("T")]):
-    """base class for containers of sprites
+    
 
-    AbstractGroup does everything needed to behave as a normal group. You can
-    easily subclass a new group class from this or the other groups below if
-    you want to add more features.
-
-    Any AbstractGroup-derived sprite groups act like sequences and support
-    iteration, len, and so on.
-
-    """
-
-    # dummy val to identify sprite groups, and avoid infinite recursion
+    
     _spritegroup = True
 
     def __init__(self):
@@ -380,48 +196,26 @@ class AbstractGroup(Generic[TypeVar("T")]):
         self.lostsprites = []
 
     def sprites(self):
-        """get a list of sprites in the group
-
-        Group.sprites(): return list
-
-        Returns an object that can be looped over with a 'for' loop. (For now,
-        it is always a list, but this could change in a future version of
-        pygame.) Alternatively, you can get the same information by iterating
-        directly over the sprite group, e.g. 'for sprite in group'.
-
-        """
+       
         return list(self.spritedict)
 
     def add_internal(
         self,
         sprite,
-        layer=None,  # noqa pylint: disable=unused-argument; supporting legacy derived classes that override in non-pythonic way
+        layer=None,  
     ):
-        """
-        For adding a sprite to this group internally.
-
-        :param sprite: The sprite we are adding.
-        :param layer: the layer to add to, if the group type supports layers
-        """
+       
         self.spritedict[sprite] = None
 
     def remove_internal(self, sprite):
-        """
-        For removing a sprite from this group internally.
-
-        :param sprite: The sprite we are removing.
-        """
+       
         lost_rect = self.spritedict[sprite]
         if lost_rect:
             self.lostsprites.append(lost_rect)
         del self.spritedict[sprite]
 
     def has_internal(self, sprite):
-        """
-        For checking if a sprite is in this group internally.
-
-        :param sprite: The sprite we are checking.
-        """
+       
         return sprite in self.spritedict
 
     def copy(self):
